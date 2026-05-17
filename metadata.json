@@ -1,0 +1,6 @@
+{
+  "name": "Appify",
+  "description": "Convert any website into a mobile app experience. Customize icons, backgrounds, and share your creation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

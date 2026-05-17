@@ -1,0 +1,25 @@
+{
+  "entities": {
+    "App": {
+      "title": "Generated App",
+      "description": "Metadata for a web-to-app conversion",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string", "format": "uri", "description": "The website URL" },
+        "title": { "type": "string", "description": "Custom app name" },
+        "description": { "type": "string", "description": "App description" },
+        "icon": { "type": "string", "description": "URL of the app icon" },
+        "bgColor": { "type": "string", "description": "Theme color in hex" },
+        "ownerId": { "type": "string", "description": "Firebase UID of the creator" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of creation" }
+      },
+      "required": ["url", "title", "ownerId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/apps/{appId}": {
+      "schema": "App",
+      "description": "Storage for generated web-to-app conversions"
+    }
+  }
+}

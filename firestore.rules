@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isOwner(data) { return isSignedIn() && data.ownerId == request.auth.uid; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+
+    // App Validation
+    function isValidApp(data) {
+      return data.keys().hasAll(['url', 'title', 'ownerId', 'createdAt']) &&
+             data.keys().size() <= 7 &&
+             data.url is string && data.url.size() <= 500 && data.url.matches('^https?://.*') &&
+             data.title is string && data.title.size() <= 64 &&
+             data.ownerId == request.auth.uid &&
+             data.createdAt == request.time &&
+             (data.get('description', '') is string && data.get('description', '').size() <= 280) &&
+             (data.get('icon', '') is string && data.get('icon', '').size() <= 1000) &&
+             (data.get('bgColor', '') is string && data.get('bgColor', '').size() <= 10);
+    }
+
+    match /apps/{appId} {
+      allow get: if true; // Apps are public by ID for sharing
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isVerified() && isValidId(appId) && isValidApp(incoming());
+      
+      allow update: if isVerified() && isOwner(existing()) && (
+        // Action: Edit metadata
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'icon', 'bgColor']) &&
+        incoming().url == existing().url &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().title is string && incoming().title.size() <= 64 &&
+        (incoming().get('description', '') is string && incoming().get('description', '').size() <= 280) &&
+        (incoming().get('icon', '') is string && incoming().get('icon', '').size() <= 1000) &&
+        (incoming().get('bgColor', '') is string && incoming().get('bgColor', '').size() <= 10)
+      );
+
+      allow delete: if isVerified() && isOwner(existing());
+    }
+  }
+}
